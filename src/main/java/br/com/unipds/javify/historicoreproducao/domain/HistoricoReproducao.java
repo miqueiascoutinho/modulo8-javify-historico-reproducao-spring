@@ -9,7 +9,7 @@ import java.io.Serializable;
 @Table(value = "historico_reproducao")
 public record HistoricoReproducao(
         @PrimaryKey
-        HistoricoReproducaoChave usuarioId,
+        HistoricoReproducaoChave chave,
 
         @Column(value = "faixa_id")
         String faixaId,

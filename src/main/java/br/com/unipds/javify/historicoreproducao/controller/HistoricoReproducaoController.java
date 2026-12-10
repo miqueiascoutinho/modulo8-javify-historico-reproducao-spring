@@ -5,13 +5,15 @@ import br.com.unipds.javify.historicoreproducao.domain.HistoricoReproducaoChave;
 import br.com.unipds.javify.historicoreproducao.repository.HistoricoReproducaoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.cassandra.core.query.CassandraPageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URI;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
@@ -28,7 +30,7 @@ public class HistoricoReproducaoController {
 
     @PostMapping("/{usuarioId}/tocar/{faixaId}")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public ResponseEntity<HistoricoReproducao> registrarPlay(
+    public void registrarPlay(
             @PathVariable Long usuarioId,
             @PathVariable String faixaId,
             @RequestParam String nomeFaixa) {
@@ -37,17 +39,19 @@ public class HistoricoReproducaoController {
         var historicoReproducao = new HistoricoReproducao(id, faixaId, nomeFaixa);
         HistoricoReproducao result = historicoReproducaoRepository.save(historicoReproducao);
         log.info("Registro persistido com sucesso: {}", result);
-        return ResponseEntity.created(URI.create("/api/v1/analytics/historico")).body(result);
     }
 
     @GetMapping("/{usuarioId}")
-    public List<HistoricoReproducao> obterHistoricoUsuario(@PathVariable Long usuarioId) {
+    public ResponseEntity<Slice<HistoricoReproducao>> obterHistoricoUsuario(@PathVariable Long usuarioId, @PageableDefault(size = 100) Pageable pageable) {
 
-        throw new UnsupportedOperationException("TODO");
+        var result = historicoReproducaoRepository.findByChaveUsuarioId(usuarioId, pageable);
+        return ResponseEntity.ok().body(result);
+
     }
 
     @PostMapping("/lote/{usuarioId}/{quantidade}")
-    public ResponseEntity<Void> cadastrarMassaLote(@PathVariable Long usuarioId, @PathVariable Integer quantidade) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cadastrarMassaLote(@PathVariable Long usuarioId, @PathVariable Integer quantidade) {
         long inicio = System.currentTimeMillis();
         log.info(".. Inicio do cadastro de massa em lote: usuarioId={}, quantidade={} ..", usuarioId, quantidade);
 
@@ -74,7 +78,5 @@ public class HistoricoReproducaoController {
 
         log.info(".. Fim do cadastro em {}ms. Sucessos: [{}], Erros: [{}]",
                 System.currentTimeMillis() - inicio, sucessos.get(), erros.get());
-        return ResponseEntity.noContent().build();
     }
-
 }
